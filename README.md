@@ -1,16 +1,27 @@
-# React + Vite
+# Habit Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A small React app for tracking daily habits. Add habits, tick them off each day, rename or delete them, and see how many days you've completed each one.
 
-Currently, two official plugins are available:
+## Features
+- Add, rename and delete habits
+- Tick off today's habits
+- Saves to the browser with localStorage, so habits survive a refresh
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it locally
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## What I learned
+- Managing state with `useState` and saving it with `useEffect`
+- Updating lists in React without changing the original array
+- Handling forms and events
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Limits
+Habits are saved per browser and device, not on a server, so they don't sync between devices.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Next
+- Streak counter
+- Styling
+- Weekly view
