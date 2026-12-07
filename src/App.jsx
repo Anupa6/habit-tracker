@@ -1,122 +1,99 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect } from "react";
 
-function App() {
-  const [count, setCount] = useState(0)
+const defaultHabits = [
+  { id: 1, name: "Commit to GitHub", done: [] },
+  { id: 2, name: "30 min React or JavaScript", done: [] },
+  { id: 3, name: "One SQL exercise", done: [] },
+  { id: 4, name: "One hackathon prep task", done: [] },
+  { id: 5, name: "Sleep before midnight", done: [] },
+];
+
+// Today's date as YYYY-MM-DD in your local time
+const today = () => new Date().toLocaleDateString("en-CA");
+
+export default function App() {
+  const [habits, setHabits] = useState(() => {
+    try {
+      const saved = localStorage.getItem("habits");
+      return saved ? JSON.parse(saved) : defaultHabits;
+    } catch {
+      return defaultHabits;
+    }
+  });
+  const [name, setName] = useState("");
+
+  // Save to the browser every time habits change
+  useEffect(() => {
+    localStorage.setItem("habits", JSON.stringify(habits));
+  }, [habits]);
+
+  function addHabit(e) {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setHabits([...habits, { id: Date.now(), name: trimmed, done: [] }]);
+    setName("");
+  }
+
+  function toggleToday(id) {
+    setHabits(
+      habits.map((h) =>
+        h.id !== id
+          ? h
+          : {
+              ...h,
+              done: h.done.includes(today())
+                ? h.done.filter((d) => d !== today())
+                : [...h.done, today()],
+            }
+      )
+    );
+  }
+
+  function renameHabit(id) {
+    const current = habits.find((h) => h.id === id);
+    const newName = window.prompt("Rename habit", current.name);
+    if (!newName || !newName.trim()) return;
+    setHabits(
+      habits.map((h) => (h.id === id ? { ...h, name: newName.trim() } : h))
+    );
+  }
+
+  function deleteHabit(id) {
+    if (!window.confirm("Delete this habit and its history?")) return;
+    setHabits(habits.filter((h) => h.id !== id));
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main>
+      <h1>Habit Tracker</h1>
 
-      <div className="ticks"></div>
+      <form onSubmit={addHabit}>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="New habit"
+        />
+        <button>Add</button>
+      </form>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <ul>
+        {habits.map((h) => (
+          <li key={h.id}>
+            <label>
+              <input
+                type="checkbox"
+                checked={h.done.includes(today())}
+                onChange={() => toggleToday(h.id)}
+              />
+              {h.name}
+            </label>
+            <span> · {h.done.length} days done </span>
+            <button onClick={() => renameHabit(h.id)}>Rename</button>
+            <button onClick={() => deleteHabit(h.id)}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
 }
-
-export default App
