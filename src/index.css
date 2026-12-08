@@ -24,3 +24,41 @@ li {
   padding: 10px 0;
   border-bottom: 1px solid #ddd;
 }
+form {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+input[type="text"],
+form input {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #4f46e5;
+  color: white;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #4338ca;
+}
+
+li button {
+  margin-left: 6px;
+  background: #e5e7eb;
+  color: #222;
+}
+
+li button:hover {
+  background: #d1d5db;
+}
