@@ -10,7 +10,21 @@ const defaultHabits = [
 
 // Today's date as YYYY-MM-DD in your local time
 const today = () => new Date().toLocaleDateString("en-CA");
+function getStreak(done) {
+  let streak = 0;
+  const d = new Date();
 
+  if (!done.includes(d.toLocaleDateString("en-CA"))) {
+    d.setDate(d.getDate() - 1); // start from yesterday instead
+  }
+
+  while (done.includes(d.toLocaleDateString("en-CA"))) {
+    streak = streak + 1;
+    d.setDate(d.getDate() - 1);
+  }
+
+  return streak;
+}
 export default function App() {
   const [habits, setHabits] = useState(() => {
     try {
@@ -88,7 +102,7 @@ export default function App() {
               />
               {h.name}
             </label>
-            <span> · {h.done.length} days done </span>
+            <span> · {h.done.length} days done · 🔥 {getStreak(h.done)} day streak </span>
             <button onClick={() => renameHabit(h.id)}>Rename</button>
             <button onClick={() => deleteHabit(h.id)}>Delete</button>
           </li>
