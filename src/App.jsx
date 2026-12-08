@@ -102,7 +102,7 @@ export default function App() {
               />
               {h.name}
             </label>
-            <span> · {h.done.length} days done · 🔥 {getStreak(h.done)} day streak </span>
+            <span> · {h.done.length} {h.done.length === 1 ? "day" : "days"} done · 🔥 {getStreak(h.done)} day streak </span>
             <button onClick={() => renameHabit(h.id)}>Rename</button>
             <button onClick={() => deleteHabit(h.id)}>Delete</button>
           </li>

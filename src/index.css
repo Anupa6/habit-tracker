@@ -1,10 +1,33 @@
+:root {
+  --bg: #f5f5f7;
+  --text: #222;
+  --accent: #4f46e5;
+  --accent-dark: #4338ca;
+  --card: #ffffff;
+  --border: #ddd;
+}
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f5f5f7;
-  color: #222;
+  font-family: "Poppins", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
 }
 
+li {
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+button {
+  background: var(--accent);
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
 main {
   max-width: 600px;
   margin: 40px auto;
