@@ -77,11 +77,11 @@ export default function App() {
     if (!window.confirm("Delete this habit and its history?")) return;
     setHabits(habits.filter((h) => h.id !== id));
   }
-
+const doneToday = habits.filter((h) => h.done.includes(today())).length;
   return (
     <main>
       <h1>Habit Tracker</h1>
-
+      <p>{doneToday} of {habits.length} done today</p>
       <form onSubmit={addHabit}>
         <input
           value={name}
