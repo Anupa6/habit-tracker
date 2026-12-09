@@ -7,6 +7,8 @@ A small React app for tracking daily habits. Add habits, tick them off each day,
 - Tick off today's habits
 - Streak counter
 - Saves to the browser with localStorage, so habits survive a refresh
+- Streak counter showing consecutive days for each habit
+- Clean styling with cards and a color theme
 
 ## Run it locally
 ```bash
