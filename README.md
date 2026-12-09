@@ -25,5 +25,4 @@ npm run dev
 Habits are saved per browser and device, not on a server, so they don't sync between devices.
 
 ## Next
-- Styling
 - Weekly view
