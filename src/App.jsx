@@ -10,6 +10,7 @@ const defaultHabits = [
 
 // Today's date as YYYY-MM-DD in your local time
 const today = () => new Date().toLocaleDateString("en-CA");
+
 function getStreak(done) {
   let streak = 0;
   const d = new Date();
@@ -25,6 +26,26 @@ function getStreak(done) {
 
   return streak;
 }
+
+function getBestStreak(done) {
+  const days = [...done].sort(); // YYYY-MM-DD sorts correctly as text
+  let best = 0;
+  let current = 0;
+  let prev = null;
+
+  for (const day of days) {
+    if (prev) {
+      const diff = (new Date(day) - new Date(prev)) / 86400000; // ms per day
+      current = diff === 1 ? current + 1 : 1;
+    } else {
+      current = 1;
+    }
+    if (current > best) best = current;
+    prev = day;
+  }
+  return best;
+}
+
 export default function App() {
   const [habits, setHabits] = useState(() => {
     try {
@@ -77,11 +98,14 @@ export default function App() {
     if (!window.confirm("Delete this habit and its history?")) return;
     setHabits(habits.filter((h) => h.id !== id));
   }
-const doneToday = habits.filter((h) => h.done.includes(today())).length;
+
+  const doneToday = habits.filter((h) => h.done.includes(today())).length;
+
   return (
     <main>
       <h1>Habit Tracker</h1>
       <p>{doneToday} of {habits.length} done today</p>
+
       <form onSubmit={addHabit}>
         <input
           value={name}
@@ -102,7 +126,10 @@ const doneToday = habits.filter((h) => h.done.includes(today())).length;
               />
               {h.name}
             </label>
-            <span> · {h.done.length} {h.done.length === 1 ? "day" : "days"} done · 🔥 {getStreak(h.done)} day streak </span>
+            <span>
+              {" "}· {h.done.length} {h.done.length === 1 ? "day" : "days"} done
+              · 🔥 {getStreak(h.done)} day streak · 🏆 best {getBestStreak(h.done)}
+            </span>
             <button onClick={() => renameHabit(h.id)}>Rename</button>
             <button onClick={() => deleteHabit(h.id)}>Delete</button>
           </li>
