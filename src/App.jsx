@@ -1,140 +1,219 @@
 import { useState, useEffect } from "react";
+import {
+  dayKey, defaultHabits, getBestStreak, getStreak, lastDays, parseHabits, toggleDay,
+} from "./habits.js";
+import SpaceScene from "./SpaceScene.jsx";
 
-const defaultHabits = [
-  { id: 1, name: "Commit to GitHub", done: [] },
-  { id: 2, name: "30 min React or JavaScript", done: [] },
-  { id: 3, name: "One SQL exercise", done: [] },
-  { id: 4, name: "One hackathon prep task", done: [] },
-  { id: 5, name: "Sleep before midnight", done: [] },
-];
+const KEY = "habits";
 
-// Today's date as YYYY-MM-DD in your local time
-const today = () => new Date().toLocaleDateString("en-CA");
-
-function getStreak(done) {
-  let streak = 0;
-  const d = new Date();
-
-  if (!done.includes(d.toLocaleDateString("en-CA"))) {
-    d.setDate(d.getDate() - 1); // start from yesterday instead
+function load() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === null) return defaultHabits;
+    const habits = parseHabits(saved);
+    if (habits) return habits;
+    // Keep a copy of unreadable data instead of silently overwriting it
+    localStorage.setItem(`${KEY}-unreadable`, saved);
+  } catch {
+    // Storage is blocked: the app still works for this visit
   }
-
-  while (done.includes(d.toLocaleDateString("en-CA"))) {
-    streak = streak + 1;
-    d.setDate(d.getDate() - 1);
-  }
-
-  return streak;
+  return defaultHabits;
 }
 
-function getBestStreak(done) {
-  const days = [...done].sort(); // YYYY-MM-DD sorts correctly as text
-  let best = 0;
-  let current = 0;
-  let prev = null;
+// Today's date, refreshed so a tab left open rolls over at midnight
+function useToday() {
+  const [today, setToday] = useState(dayKey);
+  useEffect(() => {
+    const check = () => setToday(dayKey());
+    const timer = setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return today;
+}
 
-  for (const day of days) {
-    if (prev) {
-      const diff = (new Date(day) - new Date(prev)) / 86400000; // ms per day
-      current = diff === 1 ? current + 1 : 1;
-    } else {
-      current = 1;
-    }
-    if (current > best) best = current;
-    prev = day;
+const weekday = (key) =>
+  new Date(`${key}T12:00`).toLocaleDateString("en", { weekday: "narrow" });
+
+const longDate = (key) =>
+  new Date(`${key}T12:00`).toLocaleDateString("en", {
+    weekday: "long", month: "short", day: "numeric",
+  });
+
+function HabitCard({ habit, today, week, onToggle, onRename, onDelete }) {
+  const [draft, setDraft] = useState(null); // null means not editing
+  const done = habit.done.includes(today);
+
+  function save(e) {
+    e.preventDefault();
+    if (draft.trim()) onRename(draft.trim());
+    setDraft(null);
   }
-  return best;
+
+  return (
+    <li className={done ? "card done" : "card"}>
+      <div className="row">
+        {draft === null ? (
+          <label className="name">
+            <input type="checkbox" checked={done} onChange={() => onToggle(today)} />
+            <span>{habit.name}</span>
+          </label>
+        ) : (
+          <form className="rename" onSubmit={save}>
+            <input
+              autoFocus
+              aria-label="Habit name"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
+            />
+            <button>Save</button>
+          </form>
+        )}
+        <button type="button" className="ghost" onClick={() => setDraft(habit.name)}>Rename</button>
+        <button type="button" className="ghost" onClick={onDelete}>Delete</button>
+      </div>
+
+      <div className="week">
+        {week.map((day) => (
+          <button
+            type="button"
+            key={day}
+            className={habit.done.includes(day) ? "day on" : "day"}
+            aria-pressed={habit.done.includes(day)}
+            aria-label={`${habit.name}, ${longDate(day)}`}
+            title={longDate(day)}
+            onClick={() => onToggle(day)}
+          >
+            {weekday(day)}
+          </button>
+        ))}
+      </div>
+
+      <p className="stats">
+        🔥 {getStreak(habit.done, today)} day streak · 🏆 best {getBestStreak(habit.done)} ·{" "}
+        {habit.done.length} {habit.done.length === 1 ? "day" : "days"} total
+      </p>
+    </li>
+  );
 }
 
 export default function App() {
-  const [habits, setHabits] = useState(() => {
-    try {
-      const saved = localStorage.getItem("habits");
-      return saved ? JSON.parse(saved) : defaultHabits;
-    } catch {
-      return defaultHabits;
-    }
-  });
+  const [habits, setHabits] = useState(load);
   const [name, setName] = useState("");
+  const [removed, setRemoved] = useState([]); // deleted habits, for undo
+  const [message, setMessage] = useState("");
+  const today = useToday();
+  const week = lastDays(today);
 
-  // Save to the browser every time habits change
   useEffect(() => {
-    localStorage.setItem("habits", JSON.stringify(habits));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(habits));
+    } catch {
+      // Storage is full or blocked: nothing useful to do
+    }
   }, [habits]);
+
+  const update = (id, change) =>
+    setHabits((list) => list.map((h) => (h.id === id ? change(h) : h)));
 
   function addHabit(e) {
     e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setHabits([...habits, { id: Date.now(), name: trimmed, done: [] }]);
+    if (!name.trim()) return;
+    setHabits([...habits, { id: Date.now(), name: name.trim(), done: [] }]);
     setName("");
   }
 
-  function toggleToday(id) {
-    setHabits(
-      habits.map((h) =>
-        h.id !== id
-          ? h
-          : {
-              ...h,
-              done: h.done.includes(today())
-                ? h.done.filter((d) => d !== today())
-                : [...h.done, today()],
-            }
-      )
+  function deleteHabit(habit) {
+    setRemoved([...removed, { habit, index: habits.indexOf(habit) }]);
+    setHabits(habits.filter((h) => h !== habit));
+  }
+
+  function undoDelete() {
+    const { habit, index } = removed.at(-1);
+    setHabits(habits.toSpliced(index, 0, habit));
+    setRemoved(removed.slice(0, -1));
+  }
+
+  function exportHabits() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(habits, null, 2)], { type: "application/json" })
     );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `habits-${today}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
-  function renameHabit(id) {
-    const current = habits.find((h) => h.id === id);
-    const newName = window.prompt("Rename habit", current.name);
-    if (!newName || !newName.trim()) return;
-    setHabits(
-      habits.map((h) => (h.id === id ? { ...h, name: newName.trim() } : h))
-    );
+  async function importHabits(e) {
+    const input = e.target;
+    const file = input.files[0];
+    if (!file) return;
+    const imported = parseHabits(await file.text());
+    input.value = ""; // allow picking the same file again
+    if (!imported) return setMessage("That file is not a habit backup.");
+    if (!window.confirm("Replace your current habits with the backup?")) return;
+    setHabits(imported);
+    setRemoved([]);
+    setMessage("Backup restored.");
   }
 
-  function deleteHabit(id) {
-    if (!window.confirm("Delete this habit and its history?")) return;
-    setHabits(habits.filter((h) => h.id !== id));
-  }
-
-  const doneToday = habits.filter((h) => h.done.includes(today())).length;
+  const doneToday = habits.filter((h) => h.done.includes(today)).length;
 
   return (
     <main>
-      <h1>Habit Tracker</h1>
-      <p>{doneToday} of {habits.length} done today</p>
+      <header>
+        <h1>Habit Tracker</h1>
+        <p>{longDate(today)}</p>
+      </header>
 
-      <form onSubmit={addHabit}>
+      <SpaceScene done={doneToday} total={habits.length} />
+
+      <form className="add" onSubmit={addHabit}>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="New habit"
+          aria-label="New habit"
         />
         <button>Add</button>
       </form>
 
+      {habits.length === 0 && <p className="empty">No habits yet. Add one to launch. 🚀</p>}
+
       <ul>
         {habits.map((h) => (
-          <li key={h.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={h.done.includes(today())}
-                onChange={() => toggleToday(h.id)}
-              />
-              {h.name}
-            </label>
-            <span>
-              {" "}· {h.done.length} {h.done.length === 1 ? "day" : "days"} done
-              · 🔥 {getStreak(h.done)} day streak · 🏆 best {getBestStreak(h.done)}
-            </span>
-            <button onClick={() => renameHabit(h.id)}>Rename</button>
-            <button onClick={() => deleteHabit(h.id)}>Delete</button>
-          </li>
+          <HabitCard
+            key={h.id}
+            habit={h}
+            today={today}
+            week={week}
+            onToggle={(day) => update(h.id, (habit) => toggleDay(habit, day))}
+            onRename={(newName) => update(h.id, (habit) => ({ ...habit, name: newName }))}
+            onDelete={() => deleteHabit(h)}
+          />
         ))}
       </ul>
+
+      {removed.length > 0 && (
+        <p className="undo" role="status">
+          Deleted “{removed.at(-1).habit.name}”.
+          <button type="button" onClick={undoDelete}>Undo</button>
+        </p>
+      )}
+
+      <footer>
+        <button type="button" className="ghost" onClick={exportHabits}>Download backup</button>
+        <label className="ghost file">
+          Restore backup
+          <input type="file" accept="application/json,.json" onChange={importHabits} />
+        </label>
+        <p role="status">{message}</p>
+      </footer>
     </main>
   );
 }
